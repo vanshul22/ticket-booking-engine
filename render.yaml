@@ -22,9 +22,9 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         generateValue: true
-      # Public address of the GitHub repo, shown as the "source code" link
+      # Shown as the "source code" link on the page
       - key: REPO_URL
-        sync: false
+        value: https://github.com/vanshul22/ticket-booking-engine
       - key: DEMO_MODE
         value: 'true'
       # Demo bookings go back on sale after 15 minutes

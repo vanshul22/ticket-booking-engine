@@ -16,6 +16,10 @@
     "fastify",
     "typescript"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vanshul22/ticket-booking-engine.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"

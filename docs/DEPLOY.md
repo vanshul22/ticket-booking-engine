@@ -26,13 +26,12 @@ The app creates its own tables on first start. It never drops them.
 
 1. Sign up with your GitHub account.
 2. Choose **New** → **Blueprint** and select this repository. Render reads [render.yaml](../render.yaml).
-3. Fill in the three values it asks for:
+3. Fill in the two values it asks for:
 
 | Name | Value |
 |---|---|
 | `DATABASE_URL` | The Neon string |
 | `REDIS_URLS` | The Upstash `rediss://` string |
-| `REPO_URL` | `https://github.com/<your-name>/<repo>` |
 
 4. Apply. The first build takes a few minutes.
 
