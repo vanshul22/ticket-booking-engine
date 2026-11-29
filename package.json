@@ -1,0 +1,47 @@
+{
+  "name": "ticket-booking-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-concurrency ticket booking engine: no double bookings, expiring seat holds, idempotent payment webhooks, surge pricing, WAL demos",
+  "keywords": [
+    "ticket-booking",
+    "concurrency",
+    "distributed-locks",
+    "redlock",
+    "postgresql",
+    "redis",
+    "idempotency",
+    "write-ahead-log",
+    "system-design",
+    "fastify",
+    "typescript"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:reset": "tsx scripts/reset-db.ts",
+    "dev": "tsx src/server.ts",
+    "start": "node --import tsx src/server.ts",
+    "pay": "tsx scripts/pay.ts",
+    "compare": "tsx scripts/compare.ts",
+    "wal:tail": "tsx scripts/wal-tail.ts",
+    "wal:crash": "tsx scripts/wal-crash.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "ioredis": "^6.1.0",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

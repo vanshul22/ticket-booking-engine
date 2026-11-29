@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monsoon Static, demo box office</title>
+    <meta
+      name="description"
+      content="A demo ticket booking engine: seat holds that expire, no double bookings, payments counted once."
+    />
+    <meta name="theme-color" content="#1c2a8c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#plan">Skip to the seating plan</a>
+
+    <header class="masthead">
+      <div class="wrap masthead-grid">
+        <h1 id="event-name">Monsoon Static</h1>
+        <dl class="show">
+          <div>
+            <dt>Date</dt>
+            <dd>Saturday 20 March 2027</dd>
+          </div>
+          <div>
+            <dt>Venue</dt>
+            <dd>Harbour Hall, Mumbai</dd>
+          </div>
+          <div>
+            <dt>Doors</dt>
+            <dd>7:00 pm</dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+
+    <p class="disclaimer">
+      <span class="wrap">
+        A demo box office for a made-up show. No real tickets are sold and no money is taken.
+      </span>
+    </p>
+
+    <noscript><p class="wrap">This box office needs JavaScript.</p></noscript>
+
+    <main class="wrap layout">
+      <section class="plan" id="plan" aria-labelledby="plan-title">
+        <div class="plan-head">
+          <h2 id="plan-title">Choose your seats</h2>
+          <p class="price-now" id="price-now" aria-live="polite"></p>
+        </div>
+        <p class="surge" id="surge" hidden></p>
+
+        <div class="stage-area">
+          <p class="loading" id="loading" role="status">
+            <strong>Opening the box office</strong>
+            <span>The free server naps when idle. Waking it can take a minute.</span>
+          </p>
+          <div class="map-scroll" id="map-scroll" hidden>
+            <svg id="map" role="group" aria-label="Seating plan. Use arrow keys to move between seats.">
+              <defs>
+                <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="5" height="5" class="hatch-ground" />
+                  <rect width="2" height="5" class="hatch-line" />
+                </pattern>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <p class="swipe-hint">Swipe the plan sideways to reach every seat.</p>
+        <p class="seat-caption" id="seat-caption" aria-live="polite">&nbsp;</p>
+
+        <ul class="legend" aria-label="Seat colours">
+          <li><i class="key open"></i>Open</li>
+          <li><i class="key selected"></i>Your pick</li>
+          <li><i class="key held"></i>On hold by someone</li>
+          <li><i class="key sold"></i>Sold</li>
+          <li><i class="key mine"></i>Booked by you</li>
+        </ul>
+        <p class="open-count" id="open-count"></p>
+      </section>
+
+      <aside class="ticket-column" aria-label="Your ticket">
+        <article class="ticket" id="ticket">
+          <header class="ticket-head">
+            <p class="ticket-show">Monsoon Static</p>
+            <p class="ticket-admit" id="admit">Admit 0</p>
+          </header>
+          <div class="ticket-body">
+            <p class="ticket-seats" id="ticket-seats"></p>
+            <p class="ticket-hint" id="ticket-hint"></p>
+            <dl class="ticket-sum" id="ticket-sum" hidden>
+              <div>
+                <dt id="sum-label"></dt>
+                <dd id="sum-total"></dd>
+              </div>
+            </dl>
+            <p class="stamp" id="stamp" hidden></p>
+          </div>
+          <div class="ticket-stub">
+            <div class="clock" id="clock" hidden>
+              <p><span id="clock-time" class="clock-time" role="timer">0:00</span> left to pay</p>
+              <div class="clock-track"><div class="clock-fill" id="clock-fill"></div></div>
+            </div>
+            <p class="notice" id="notice" role="status" hidden></p>
+            <div class="actions" id="actions"></div>
+          </div>
+        </article>
+      </aside>
+
+      <section class="race" aria-labelledby="race-title">
+        <h2 id="race-title">Try to double-book a seat</h2>
+        <p>
+          Send 20 buyers after the same open seat at the same moment. Only one of them should get
+          it.
+        </p>
+        <button type="button" class="button secondary" id="race-button">Race 20 buyers</button>
+        <ol class="crowd" id="crowd" aria-hidden="true" hidden></ol>
+        <p class="race-result" id="race-result" role="status"></p>
+      </section>
+
+      <section class="log" aria-labelledby="log-title">
+        <h2 id="log-title">What the box office did</h2>
+        <p class="log-empty" id="log-empty">Your actions and the server's answers show up here.</p>
+        <ol id="log-list" aria-live="polite"></ol>
+      </section>
+    </main>
+
+    <section class="rules" aria-labelledby="rules-title">
+      <div class="wrap">
+        <h2 id="rules-title">How this box office behaves</h2>
+        <dl>
+          <div>
+            <dt>One seat, one buyer</dt>
+            <dd id="rule-lock">The database settles every contested seat.</dd>
+          </div>
+          <div>
+            <dt>Unpaid holds expire</dt>
+            <dd id="rule-hold">Seats return to sale if payment does not arrive in time.</dd>
+          </div>
+          <div>
+            <dt>Payments count once</dt>
+            <dd>A payment notice that arrives several times books and charges only once.</dd>
+          </div>
+          <div>
+            <dt>Prices follow demand</dt>
+            <dd>
+              From half full, prices step up. The price on your held ticket is the price you pay.
+            </dd>
+          </div>
+        </dl>
+        <p class="source" id="source" hidden><a id="source-link" rel="noopener">Read the source code</a></p>
+      </div>
+    </section>
+
+    <div class="dock" id="dock" hidden>
+      <p id="dock-text"></p>
+      <button type="button" class="button primary" id="dock-button"></button>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+*.log
+
+# Local tool state
+.claude/
+.claude-flow/
+graphify-out/

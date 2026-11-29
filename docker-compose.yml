@@ -1,0 +1,56 @@
+name: ticket-sim
+
+# Host ports are deliberately non-default so this never collides with other
+# Postgres/Redis containers already running on the machine.
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: tickets
+      POSTGRES_PASSWORD: tickets
+      POSTGRES_DB: tickets
+    command:
+      - postgres
+      # Needed so the WAL can be decoded back into row changes (npm run wal:tail).
+      - -c
+      - wal_level=logical
+      # An abandoned replication slot pins WAL forever. This caps the damage.
+      - -c
+      - max_slot_wal_keep_size=256MB
+      - -c
+      - max_connections=200
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      # Postgres 18+ keeps data in a versioned folder under this path
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tickets -d tickets"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # Three INDEPENDENT masters (no replication between them) - Redlock needs a majority.
+  redis-1: &redis
+    image: redis:8.2-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  redis-2:
+    <<: *redis
+    ports:
+      - "127.0.0.1:16380:6379"
+
+  redis-3:
+    <<: *redis
+    ports:
+      - "127.0.0.1:16381:6379"
+
+volumes:
+  pgdata:

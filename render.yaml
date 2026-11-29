@@ -1,0 +1,46 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+# Values marked "sync: false" are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: ticket-booking-engine
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      # Neon connection string
+      - key: DATABASE_URL
+        sync: false
+      # Upstash connection string, starting with rediss://
+      - key: REDIS_URLS
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      # Public address of the GitHub repo, shown as the "source code" link
+      - key: REPO_URL
+        sync: false
+      - key: DEMO_MODE
+        value: 'true'
+      # Demo bookings go back on sale after 15 minutes
+      - key: DEMO_RECYCLE_MS
+        value: '900000'
+      # Lapsed seats are claimable at once, so a slow sweeper is safe and cheaper
+      - key: SWEEP_INTERVAL_MS
+        value: '15000'
+      - key: MAX_WRITES_PER_SECOND
+        value: '10'
+      - key: POOL_SIZE
+        value: '8'
+      - key: REDIS_TIMEOUT_MS
+        value: '1500'
+      # A sleeping free database needs a moment to wake
+      - key: DB_CONNECT_TIMEOUT_MS
+        value: '15000'
+      - key: LOG_LEVEL
+        value: warn

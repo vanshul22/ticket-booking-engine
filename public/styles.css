@@ -1,0 +1,847 @@
+/* Two-ink screen print: cobalt on cool paper, marigold for what is yours,
+   rani pink only for high demand and problems. */
+:root {
+  color-scheme: light;
+  --paper: #f2f4f7;
+  --sheet: #ffffff;
+  --ink: #1c2a8c;
+  --ink-deep: #121c66;
+  --ink-soft: #4d589c;
+  --rule: #c8cde4;
+  --sold: #c3c8dd;
+  --marigold: #ffb200;
+  --marigold-deep: #e79b00;
+  --rani: #b80f55;
+
+  --font: 'Anek Latin', 'Segoe UI', system-ui, sans-serif;
+  --narrow: 75%;
+  --gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+h2 {
+  font-size: 1.75rem;
+  font-stretch: var(--narrow);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marigold-deep);
+  outline-offset: 3px;
+}
+
+.wrap {
+  display: block;
+  width: min(100% - 2rem, 75rem);
+  margin-inline: auto;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--marigold);
+  color: var(--ink-deep);
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* Masthead */
+
+.masthead {
+  background: var(--ink);
+  color: var(--paper);
+  padding-block: clamp(1.5rem, 3.5vw, 2.5rem) clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.masthead-grid {
+  display: grid;
+  gap: 1.5rem var(--gap);
+}
+
+/* Wide screens: billing on the left, show details stacked against the right edge. */
+@media (min-width: 62rem) {
+  .masthead-grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: end;
+  }
+
+  .masthead .show {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .masthead .show div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    border-top: 1px solid #5360b0;
+    padding-top: 0.4rem;
+  }
+}
+
+h1 {
+  font-size: clamp(3.75rem, 11vw, 8.5rem);
+  font-stretch: var(--narrow);
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  /* The second ink printed slightly out of register. */
+  text-shadow: 0.035em 0.03em 0 var(--marigold-deep);
+}
+
+.show {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  align-self: end;
+}
+
+.show dt {
+  font-size: 0.875rem;
+  color: #c9cff5;
+}
+
+.show dd {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.disclaimer {
+  background: var(--marigold);
+  color: var(--ink-deep);
+  padding-block: 0.55rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+/* Page layout */
+
+.layout {
+  display: grid;
+  gap: calc(var(--gap) * 1.25) var(--gap);
+  grid-template-areas: 'plan' 'ticket' 'race' 'log';
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--gap) calc(var(--gap) * 1.5);
+}
+
+.plan {
+  grid-area: plan;
+  min-width: 0;
+}
+.ticket-column {
+  grid-area: ticket;
+}
+.race {
+  grid-area: race;
+}
+.log {
+  grid-area: log;
+}
+
+@media (min-width: 62rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas:
+      'plan ticket'
+      'race ticket'
+      'log ticket';
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .ticket {
+    position: sticky;
+    top: 1.25rem;
+  }
+
+  .dock {
+    display: none !important;
+  }
+}
+
+/* Seating plan */
+
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.price-now {
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.surge {
+  margin-top: 0.5rem;
+  color: var(--rani);
+  font-weight: 650;
+}
+
+.stage-area {
+  margin-top: 1rem;
+}
+
+.loading {
+  display: grid;
+  place-content: center;
+  gap: 0.25rem;
+  min-height: 22rem;
+  border: 2px dashed var(--rule);
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.loading strong {
+  font-size: 1.5rem;
+  font-stretch: var(--narrow);
+}
+
+.loading span {
+  color: var(--ink-soft);
+}
+
+.map-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.25rem;
+}
+
+#map {
+  display: block;
+  width: 100%;
+  min-width: 38rem; /* keeps seats big enough to tap; narrow screens scroll */
+  height: auto;
+  user-select: none;
+}
+
+.stage-shape {
+  fill: var(--ink);
+}
+
+.stage-text {
+  fill: var(--paper);
+  font-size: 21px;
+  font-weight: 700;
+  font-stretch: var(--narrow);
+  text-anchor: middle;
+}
+
+.row-letter {
+  fill: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.seat {
+  cursor: pointer;
+  outline: none;
+}
+
+.seat .shell {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  transition:
+    fill 120ms,
+    stroke-width 120ms;
+}
+
+.seat .back {
+  fill: var(--ink);
+}
+
+.seat .mark {
+  fill: none;
+  stroke: var(--ink-deep);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.seat .number {
+  fill: var(--ink);
+  font-size: 9.5px;
+  font-weight: 650;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.seat .ring {
+  fill: none;
+  stroke: var(--rani);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.seat:hover .shell {
+  stroke-width: 3;
+}
+
+.seat:focus-visible .ring {
+  opacity: 1;
+  stroke: var(--marigold-deep);
+}
+
+.seat[data-state='selected'] .shell {
+  fill: var(--marigold);
+  stroke-width: 2.4;
+}
+
+.seat[data-state='selected'] .mark {
+  opacity: 1;
+}
+
+.seat[data-state='selected'] .number,
+.seat[data-state='held'] .number,
+.seat[data-state='sold'] .number,
+.seat[data-state='mine'] .number {
+  opacity: 0;
+}
+
+.seat[data-state='held'],
+.seat[data-state='sold'] {
+  cursor: not-allowed;
+}
+
+.seat[data-state='held'] .shell {
+  fill: url(#hatch);
+  stroke: var(--ink-soft);
+}
+
+.seat[data-state='held'] .back {
+  fill: var(--ink-soft);
+}
+
+.seat[data-state='sold'] .shell {
+  fill: var(--sold);
+  stroke: var(--sold);
+}
+
+.seat[data-state='sold'] .back {
+  fill: #9aa1c4;
+}
+
+.seat[data-state='mine'] .shell {
+  fill: var(--ink);
+}
+
+.seat[data-state='mine'] .mark {
+  stroke: var(--marigold);
+  opacity: 1;
+}
+
+.seat.racing .ring {
+  opacity: 1;
+  animation: beat 500ms ease-in-out infinite alternate;
+}
+
+@keyframes beat {
+  to {
+    stroke-width: 6;
+  }
+}
+
+.hatch-ground {
+  fill: var(--sheet);
+}
+
+.hatch-line {
+  fill: var(--ink-soft);
+}
+
+.swipe-hint {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 40rem) {
+  .swipe-hint {
+    display: none;
+  }
+}
+
+.seat-caption {
+  min-height: 1.6em;
+  margin-top: 0.25rem;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.key {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 5px 5px 2px 2px;
+  background: var(--sheet);
+}
+
+.key.selected {
+  background: var(--marigold);
+}
+
+.key.held {
+  border-color: var(--ink-soft);
+  background: repeating-linear-gradient(45deg, var(--sheet) 0 2px, var(--ink-soft) 2px 4px);
+}
+
+.key.sold {
+  border-color: var(--sold);
+  background: var(--sold);
+}
+
+.key.mine {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px var(--marigold);
+}
+
+.open-count {
+  margin-top: 0.5rem;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+/* The ticket: the one object on the page that is boxed. */
+
+.ticket {
+  --notch: 0.8rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.ticket-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.75rem 1.25rem;
+}
+
+.ticket-show {
+  font-size: 1.5rem;
+  font-stretch: var(--narrow);
+  font-weight: 800;
+}
+
+.ticket-admit {
+  font-weight: 650;
+  color: var(--marigold);
+  white-space: nowrap;
+}
+
+.ticket-body {
+  position: relative;
+  min-height: 11rem;
+  padding: 1.25rem;
+}
+
+.ticket-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  font-size: 3rem;
+  font-stretch: var(--narrow);
+  font-weight: 750;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-hint {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+.ticket-sum {
+  margin-top: 1.25rem;
+  border-top: 2px solid var(--rule);
+  padding-top: 0.75rem;
+}
+
+.ticket-sum div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-sum dd {
+  font-size: 1.75rem;
+  font-weight: 750;
+}
+
+/* Make room at the foot of the ticket so the stamp never covers the seats or price. */
+.ticket-body:has(.stamp:not([hidden])) {
+  padding-bottom: 5.25rem;
+}
+
+.stamp {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.1rem;
+  padding: 0.1rem 0.8rem 0;
+  border: 4px double currentColor;
+  border-radius: 6px;
+  color: var(--rani);
+  font-size: 2.25rem;
+  font-stretch: var(--narrow);
+  font-weight: 800;
+  transform: rotate(-11deg);
+  animation: stamp 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(2.2);
+  }
+}
+
+/* Perforation: a dashed tear line with a bite out of each side. */
+.ticket-stub {
+  position: relative;
+  border-top: 2px dashed var(--ink);
+  padding: 1.25rem;
+}
+
+.ticket-stub::before,
+.ticket-stub::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--notch) * -1 - 1px);
+  width: var(--notch);
+  height: calc(var(--notch) * 2);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.ticket-stub::before {
+  left: -2px;
+  border-left-color: var(--paper);
+  border-radius: 0 var(--notch) var(--notch) 0;
+}
+
+.ticket-stub::after {
+  right: -2px;
+  border-right-color: var(--paper);
+  border-radius: var(--notch) 0 0 var(--notch);
+}
+
+.clock {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.clock-time {
+  font-size: 3.25rem;
+  font-stretch: var(--narrow);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.35rem;
+}
+
+.clock-track {
+  height: 0.5rem;
+  margin-top: 0.35rem;
+  background: var(--rule);
+}
+
+.clock-fill {
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+}
+
+.clock.urgent .clock-time {
+  color: var(--rani);
+}
+
+.clock.urgent .clock-fill {
+  background: var(--rani);
+}
+
+.notice {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.notice.problem {
+  color: var(--rani);
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.button {
+  font: inherit;
+  font-weight: 700;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+  background: var(--sheet);
+  color: var(--ink);
+  transition:
+    background-color 120ms,
+    transform 80ms;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button.primary {
+  background: var(--marigold);
+  color: var(--ink-deep);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: var(--marigold-deep);
+}
+
+.button.secondary:hover:not(:disabled) {
+  background: #e6e9f7;
+}
+
+.button.quiet {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  min-height: 2.5rem;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  border-color: var(--rule);
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+/* Race test and log */
+
+.race p {
+  max-width: 34rem;
+  margin-top: 0.4rem;
+}
+
+.race .button {
+  margin-top: 1rem;
+}
+
+.crowd {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 2.25rem));
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+/* Each buyer is a head and shoulders; shape and mark carry the result. */
+.crowd li {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.crowd li::before,
+.crowd li::after {
+  content: '';
+  position: absolute;
+  border: 2px solid var(--ink-soft);
+  background: var(--sheet);
+}
+
+.crowd li::before {
+  inset: 4% 30% 56%;
+  border-radius: 50%;
+}
+
+.crowd li::after {
+  inset: 52% 8% 4%;
+  border-radius: 999px 999px 2px 2px;
+}
+
+.crowd li.won::before,
+.crowd li.won::after {
+  background: var(--marigold);
+  border-color: var(--ink);
+}
+
+.crowd li.lost::before,
+.crowd li.lost::after {
+  background: var(--sold);
+}
+
+.crowd li.limited {
+  opacity: 0.4;
+}
+
+.race .race-result {
+  min-height: 1.5em;
+  margin-top: 0.9rem;
+  font-weight: 650;
+}
+
+.log-empty {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+#log-list li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+#log-list li:first-child {
+  margin-top: 0.5rem;
+}
+
+#log-list time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+#log-list li.problem span {
+  color: var(--rani);
+}
+
+/* Rules and footer */
+
+.rules {
+  background: var(--ink);
+  color: var(--paper);
+  padding-block: calc(var(--gap) * 1.25) calc(var(--gap) * 2);
+}
+
+.rules dl {
+  display: grid;
+  gap: 1.5rem var(--gap);
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 48rem) {
+  .rules dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rules dt {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--marigold);
+}
+
+.rules dd {
+  max-width: 34rem;
+}
+
+.source {
+  margin-top: 2rem;
+  font-weight: 650;
+}
+
+/* Small screens: the main action stays within thumb reach. */
+
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--sheet);
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
