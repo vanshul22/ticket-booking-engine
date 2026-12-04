@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { assertLocal } from './localOnly.ts';
 
 const SCHEMA = new URL('../db/schema.sql', import.meta.url);
 
@@ -47,6 +48,7 @@ async function createAndSeed(client: pg.Client, seatCount: number): Promise<void
 
 /** DESTRUCTIVE: drops everything, then starts again. For local development and tests. */
 export async function resetDatabase(databaseUrl: string, seatCount = 200): Promise<void> {
+  assertLocal('Resetting the database', [databaseUrl]);
   await ensureDatabaseExists(databaseUrl);
   await withClient(databaseUrl, async (client) => {
     await client.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');

@@ -2,8 +2,10 @@ import { Redis } from 'ioredis';
 
 export type { Redis };
 
-function createClient(url: string, commandTimeout: number): Redis {
+function createClient(url: string, commandTimeout: number, keyPrefix: string): Redis {
   const client = new Redis(url, {
+    // Added to every key, including the keys passed to Lua scripts.
+    keyPrefix,
     // Fail fast: a slow or dead node must not eat into a lock's validity time.
     commandTimeout,
     maxRetriesPerRequest: 1,
@@ -15,8 +17,12 @@ function createClient(url: string, commandTimeout: number): Redis {
 }
 
 /** Connects to every node, tolerating ones that are down (Redlock only needs a majority). */
-export async function connectRedis(urls: string[], commandTimeout = 500): Promise<Redis[]> {
-  const clients = urls.map((url) => createClient(url, commandTimeout));
+export async function connectRedis(
+  urls: string[],
+  commandTimeout = 500,
+  keyPrefix = '',
+): Promise<Redis[]> {
+  const clients = urls.map((url) => createClient(url, commandTimeout, keyPrefix));
   await Promise.all(clients.map((client) => waitUntilReady(client)));
   return clients;
 }

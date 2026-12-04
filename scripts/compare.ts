@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { loadConfig, STRATEGIES, type StrategyName } from '../src/config.ts';
+import { assertLocal } from '../src/localOnly.ts';
 import { connectRedis } from '../src/redis.ts';
 import { resetDatabase } from '../src/seed.ts';
 import { deliver, paymentEvent } from './paymentProvider.ts';
@@ -27,6 +28,8 @@ const HOLD_TTL_MS = 600_000; // far longer than a normal run
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const config = loadConfig();
+// Checked up front: this script drops tables and empties Redis between strategies.
+assertLocal('npm run compare', [config.databaseUrl, ...config.redisUrls]);
 
 async function startServer(strategy: StrategyName): Promise<ChildProcess> {
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {

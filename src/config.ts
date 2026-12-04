@@ -14,6 +14,8 @@ export interface Config {
   /** Longest a request may wait for a database connection before it is shed. */
   dbConnectTimeoutMs: number;
   redisUrls: string[];
+  /** Put in front of every Redis key, so several apps can share one database. */
+  redisKeyPrefix: string;
   /** Longest a single Redis command may take before it counts as failed. */
   redisTimeoutMs: number;
   strategy: StrategyName;
@@ -82,6 +84,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
       .split(',')
       .map((url) => url.trim())
       .filter(Boolean),
+    redisKeyPrefix: process.env.REDIS_KEY_PREFIX ?? '',
     redisTimeoutMs: num('REDIS_TIMEOUT_MS', 500),
     strategy: strategyFromEnv(),
     holdTtlMs: num('HOLD_TTL_MS', 120_000),

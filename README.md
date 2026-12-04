@@ -145,6 +145,7 @@ A rush means at least 5 hold attempts per remaining seat in the last minute.
 | `POOL_SIZE` | `20` | Database connections per process |
 | `MAX_DB_QUEUE` | `500` | Queue length that triggers `503` |
 | `MAX_WRITES_PER_SECOND` | `0` (off) | Server-wide cap on writes |
+| `REDIS_KEY_PREFIX` | empty | Namespace for sharing one Redis between apps |
 | `DEMO_MODE` | on locally, off in production | Simulated payments |
 | `DEMO_RECYCLE_MS` | `0` (off) | Age at which demo bookings go back on sale |
 | `WEBHOOK_SECRET` | local default | Required in production |

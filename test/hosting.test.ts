@@ -2,16 +2,44 @@
 // recycling, and traffic limits.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Redis } from 'ioredis';
 import { loadConfig } from '../src/config.ts';
 import { recycleDemoBookings } from '../src/demo/recycle.ts';
 import type { WebhookResult } from '../src/payments/webhook.ts';
-import { initDatabase } from '../src/seed.ts';
-import { startApp } from './helpers.ts';
+import { initDatabase, resetDatabase } from '../src/seed.ts';
+import { REDIS_URLS, startApp } from './helpers.ts';
 
 test('production refuses to start with the public default webhook secret', () => {
   assert.throws(() => loadConfig({ production: true }), /WEBHOOK_SECRET/);
   assert.throws(() => loadConfig({ production: true, webhookSecret: '' }), /WEBHOOK_SECRET/);
   assert.equal(loadConfig({ production: true, webhookSecret: 'private' }).production, true);
+});
+
+test('data-deleting commands refuse to touch a hosted database', async () => {
+  await assert.rejects(
+    resetDatabase('postgres://owner:secret@db.example.com/app'),
+    (err: Error) => /db\.example\.com/.test(err.message) && !err.message.includes('secret'),
+  );
+});
+
+test('with a key prefix, another app sharing the same Redis is left alone', async (t) => {
+  const ctx = await startApp(t, { strategy: 'redlock', redisKeyPrefix: 'tickets:' });
+  const neighbour = new Redis(REDIS_URLS[0]!); // no prefix: sees the raw keys
+  t.after(() => neighbour.disconnect());
+  await neighbour.set('rate:alice', 'belongs to another app');
+
+  await ctx.mustHold('alice', [1]);
+  await ctx.deps.redlock.acquire(['lock:seat:2'], 5_000);
+
+  assert.equal(await neighbour.get('rate:alice'), 'belongs to another app');
+  const ours = (await neighbour.keys('*')).filter((key) => key !== 'rate:alice');
+  assert.deepEqual(
+    ours.filter((key) => !key.startsWith('tickets:')),
+    [],
+  );
+  for (const kind of ['tickets:rate:', 'tickets:demand:', 'tickets:lock:']) {
+    assert.ok(ours.some((key) => key.startsWith(kind)), `no key starting ${kind}`);
+  }
 });
 
 test('startup setup creates missing tables once and never wipes data', async (t) => {

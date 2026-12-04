@@ -38,7 +38,11 @@ const paymentEventSchema = {
 
 export async function buildApp(config: Config, hooks: ClaimDeps['hooks'] = {}) {
   const db = createPool(config.databaseUrl, config.poolSize, config.dbConnectTimeoutMs);
-  const redisNodes = await connectRedis(config.redisUrls, config.redisTimeoutMs);
+  const redisNodes = await connectRedis(
+    config.redisUrls,
+    config.redisTimeoutMs,
+    config.redisKeyPrefix,
+  );
   // Rate limits and demand counters live on the first node.
   const redis = redisNodes[0]!;
   const deps = {

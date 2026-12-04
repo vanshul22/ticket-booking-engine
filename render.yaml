@@ -20,6 +20,9 @@ services:
       # Upstash connection string, starting with rediss://
       - key: REDIS_URLS
         sync: false
+      # Lets this app share a Redis database with another one
+      - key: REDIS_KEY_PREFIX
+        value: 'tickets:'
       - key: WEBHOOK_SECRET
         generateValue: true
       # Shown as the "source code" link on the page
