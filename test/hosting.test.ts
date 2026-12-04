@@ -2,6 +2,7 @@
 // recycling, and traffic limits.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { Redis } from 'ioredis';
 import { loadConfig } from '../src/config.ts';
 import { recycleDemoBookings } from '../src/demo/recycle.ts';
@@ -13,6 +14,19 @@ test('production refuses to start with the public default webhook secret', () =>
   assert.throws(() => loadConfig({ production: true }), /WEBHOOK_SECRET/);
   assert.throws(() => loadConfig({ production: true, webhookSecret: '' }), /WEBHOOK_SECRET/);
   assert.equal(loadConfig({ production: true, webhookSecret: 'private' }).production, true);
+});
+
+test('the public address falls back to the one the host provides', () => {
+  const saved = { ...process.env };
+  try {
+    delete process.env.PUBLIC_URL;
+    process.env.RENDER_EXTERNAL_URL = 'https://app.onrender.com/';
+    assert.equal(loadConfig().publicUrl, 'https://app.onrender.com');
+    process.env.PUBLIC_URL = 'https://mine.example/';
+    assert.equal(loadConfig().publicUrl, 'https://mine.example');
+  } finally {
+    process.env = saved;
+  }
 });
 
 test('data-deleting commands refuse to touch a hosted database', async () => {
@@ -141,9 +155,77 @@ test('the server-wide write cap rejects a flood but never a payment webhook', as
   assert.equal((await ctx.app.inject('/events/1')).statusCode, 200, 'reads are not capped');
 });
 
+test('the page carries search and sharing tags with absolute addresses', async (t) => {
+  const ctx = await startApp(t, { publicUrl: 'https://tickets.example.test' });
+  const html = (await ctx.app.inject('/')).body;
+
+  assert.match(html, /<link rel="canonical" href="https:\/\/tickets\.example\.test\/"/);
+  assert.match(html, /property="og:image" content="https:\/\/tickets\.example\.test\/og-image\.png"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.equal(html.includes('%PUBLIC_URL%'), false, 'a placeholder was left behind');
+
+  const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]!;
+  const graph = JSON.parse(jsonLd)['@graph'];
+  assert.equal(graph[0]['@type'], 'WebApplication');
+  assert.equal(graph.some((item: { '@type': string }) => item['@type'] === 'Event'), false);
+
+  const robots = (await ctx.app.inject('/robots.txt')).body;
+  assert.match(robots, /Disallow: \/demo\//);
+  assert.match(robots, /Sitemap: https:\/\/tickets\.example\.test\/sitemap\.xml/);
+  assert.match((await ctx.app.inject('/sitemap.xml')).body, /<loc>https:\/\/tickets\.example\.test\/<\/loc>/);
+  assert.equal((await ctx.app.inject('/og-image.png')).headers['content-type'], 'image/png');
+});
+
+test('pages are compressed, cached with an ETag, and API answers stay out of search', async (t) => {
+  const ctx = await startApp(t);
+
+  const page = await ctx.app.inject({ url: '/', headers: { 'accept-encoding': 'br, gzip' } });
+  assert.equal(page.headers['content-encoding'], 'br');
+  assert.ok(page.rawPayload.length < (await ctx.app.inject('/')).rawPayload.length / 2);
+
+  const etag = String(page.headers.etag);
+  const again = await ctx.app.inject({ url: '/', headers: { 'if-none-match': etag } });
+  assert.equal(again.statusCode, 304);
+
+  const events = await ctx.app.inject({ url: '/events/1', headers: { 'accept-encoding': 'gzip' } });
+  assert.equal(events.headers['content-encoding'], 'gzip');
+  assert.equal(events.headers['x-robots-tag'], 'noindex');
+  assert.equal(JSON.parse(gunzipSync(events.rawPayload).toString()).seats.length, 20);
+  assert.equal((await ctx.app.inject('/events/1')).headers['content-encoding'], undefined);
+});
+
+test('presenter shortcuts: expire a hold, fill the hall, reset it', async (t) => {
+  const ctx = await startApp(t, { demoMode: true });
+  const post = (url: string, payload: object) => ctx.app.inject({ method: 'POST', url, payload });
+
+  const hold = await ctx.mustHold('alice', [1]);
+  assert.equal((await post('/demo/expire', { holdId: hold.id, userId: 'mallory' })).statusCode, 404);
+  assert.equal((await post('/demo/expire', { holdId: hold.id, userId: 'alice' })).statusCode, 200);
+  const bobs = await ctx.requestHold('bob', [1]);
+  assert.equal(bobs.statusCode, 201, 'the seat is free again at once');
+  // Repeating it is harmless, and must not disturb the seat's new owner.
+  assert.equal((await post('/demo/expire', { holdId: hold.id, userId: 'alice' })).statusCode, 200);
+  assert.equal(await ctx.count(`seats WHERE status = 'held' AND hold_id = $1`, [bobs.json().id]), 1);
+  const booked = await ctx.mustHold('dave', [2]);
+  await post('/demo/pay', { holdId: booked.id, userId: 'dave', scenario: 'success' });
+  assert.equal((await post('/demo/expire', { holdId: booked.id, userId: 'dave' })).statusCode, 409);
+
+  const filled = (await post('/demo/fill', { percent: 60 })).json();
+  assert.equal(filled.total, 20);
+  assert.ok(filled.taken >= 12, `expected at least 12 taken, got ${filled.taken}`);
+  const quote = (await ctx.app.inject('/events/1')).json().quote;
+  assert.ok(quote.multiplier > 1, 'surge pricing should have started');
+
+  const reset = (await post('/demo/reset', {})).json();
+  assert.ok(reset.released >= 12);
+  assert.equal(await ctx.count(`seats WHERE status <> 'available'`), 0);
+  assert.equal(await ctx.count('booked_seats'), 0);
+  assert.equal((await ctx.requestHold('carol', [1, 2, 3])).statusCode, 201);
+});
+
 test('the seat map page is served with a content security policy', async (t) => {
   const ctx = await startApp(t);
-  for (const url of ['/', '/app.js', '/styles.css', '/favicon.svg']) {
+  for (const url of ['/', '/app.js', '/guide.js', '/styles.css', '/favicon.svg']) {
     const response = await ctx.app.inject(url);
     assert.equal(response.statusCode, 200, url);
     assert.match(String(response.headers['content-security-policy']), /default-src 'self'/);

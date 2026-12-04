@@ -43,6 +43,8 @@ export interface Config {
   autoInitDb: boolean;
   /** Shown as the source code link on the web page. */
   repoUrl: string;
+  /** The address people use, with no trailing slash. Needed for canonical and sharing tags. */
+  publicUrl: string;
 }
 
 function num(name: string, fallback: number): number {
@@ -101,8 +103,11 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     demoRecycleMs: num('DEMO_RECYCLE_MS', 0),
     autoInitDb: flag('AUTO_INIT_DB', production),
     repoUrl: process.env.REPO_URL ?? '',
+    // Render sets RENDER_EXTERNAL_URL itself, so sharing tags are right even if this is unset.
+    publicUrl: (process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? '').replace(/\/+$/, ''),
     ...overrides,
   };
+  if (!config.publicUrl) config.publicUrl = `http://${config.host}:${config.port}`;
 
   // The local default is public in the source code: anyone could forge a payment with it.
   if (config.production && [LOCAL_WEBHOOK_SECRET, ''].includes(config.webhookSecret)) {

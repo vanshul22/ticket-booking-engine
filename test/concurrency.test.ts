@@ -46,10 +46,26 @@ for (const strategy of ['pessimistic', 'optimistic', 'redlock'] as const) {
 }
 
 test('naive (control): the same seat is promised to several buyers', async (t) => {
-  const ctx = await startApp(t, { strategy: 'naive', naiveRaceMs: 100 });
+  // A barrier makes the race certain: nobody writes until every buyer has seen the seat
+  // as free. Without it, a slow machine can spread the requests out and hide the bug.
+  const buyers = 20;
+  let arrived = 0;
+  const everyoneChecked = Promise.withResolvers<void>();
+  const giveUp = setTimeout(() => everyoneChecked.resolve(), 20_000);
+  t.after(() => clearTimeout(giveUp));
+  const ctx = await startApp(
+    t,
+    { strategy: 'naive', naiveRaceMs: 0 },
+    {
+      beforeWrite: async () => {
+        if (++arrived === buyers) everyoneChecked.resolve();
+        await everyoneChecked.promise;
+      },
+    },
+  );
 
   const responses = await Promise.all(
-    Array.from({ length: 20 }, (_, i) => ctx.requestHold(`user-${i}`, [1])),
+    Array.from({ length: buyers }, (_, i) => ctx.requestHold(`user-${i}`, [1])),
   );
 
   const winners = responses.filter((r) => r.statusCode === 201).length;

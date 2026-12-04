@@ -1,14 +1,15 @@
-/* Two-ink screen print: cobalt on cool paper, marigold for what is yours,
-   rani pink only for high demand and problems. */
+/* One ink and one highlight. Cobalt carries structure, marigold marks what is yours,
+   and rani pink appears only for high demand and problems. */
 :root {
   color-scheme: light;
-  --paper: #f2f4f7;
+  --paper: #f4f5f9;
   --sheet: #ffffff;
   --ink: #1c2a8c;
-  --ink-deep: #121c66;
-  --ink-soft: #4d589c;
-  --rule: #c8cde4;
-  --sold: #c3c8dd;
+  --ink-deep: #111b63;
+  --ink-soft: #4f5a9e;
+  --rule: #d5d9ea;
+  --seat: #6f80dc; /* a tint of the ink: open seats */
+  --sold: #e1e4f0;
   --marigold: #ffb200;
   --marigold-deep: #e79b00;
   --rani: #b80f55;
@@ -16,6 +17,8 @@
   --font: 'Anek Latin', 'Segoe UI', system-ui, sans-serif;
   --narrow: 75%;
   --gap: clamp(1rem, 2.5vw, 2.5rem);
+  --radius: 8px;
+  --guide-h: 0px; /* set by the guided demo so sticky things clear it */
 }
 
 *,
@@ -80,7 +83,7 @@ a {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 10;
+  z-index: 30;
   padding: 0.5rem 1rem;
   background: var(--marigold);
   color: var(--ink-deep);
@@ -103,36 +106,21 @@ a {
   gap: 1.5rem var(--gap);
 }
 
-/* Wide screens: billing on the left, show details stacked against the right edge. */
-@media (min-width: 62rem) {
-  .masthead-grid {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    align-items: end;
-  }
-
-  .masthead .show {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .masthead .show div {
-    display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr);
-    align-items: baseline;
-    border-top: 1px solid #5360b0;
-    padding-top: 0.4rem;
-  }
-}
-
 h1 {
-  font-size: clamp(3.75rem, 11vw, 8.5rem);
+  font-size: clamp(3.5rem, 10vw, 7.5rem);
   font-stretch: var(--narrow);
   font-weight: 800;
-  line-height: 0.82;
+  line-height: 0.85;
   letter-spacing: -0.01em;
   text-wrap: balance;
-  /* The second ink printed slightly out of register. */
-  text-shadow: 0.035em 0.03em 0 var(--marigold-deep);
+}
+
+.lead {
+  max-width: 30rem;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: #d3d9f7;
 }
 
 .show {
@@ -144,7 +132,7 @@ h1 {
 
 .show dt {
   font-size: 0.875rem;
-  color: #c9cff5;
+  color: #c0c7f2;
 }
 
 .show dd {
@@ -153,12 +141,209 @@ h1 {
   line-height: 1.25;
 }
 
-.disclaimer {
+/* Wide screens: billing on the left, show details stacked against the right edge. */
+@media (min-width: 62rem) {
+  .masthead-grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: end;
+  }
+
+  .show {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .show div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    border-top: 1px solid #5360b0;
+    padding-top: 0.4rem;
+  }
+}
+
+.notice-bar {
+  background: var(--ink-deep);
+  color: #c9cff5;
+  font-size: 0.9375rem;
+}
+
+.notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 0.55rem;
+}
+
+.notice-button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
   background: var(--marigold);
   color: var(--ink-deep);
-  padding-block: 0.55rem;
-  font-weight: 600;
+  cursor: pointer;
+}
+
+.notice-button:hover {
+  background: var(--marigold-deep);
+}
+
+/* Guided demo: a presenter bar, deliberately unlike the page it comments on. */
+
+.guide {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--ink-deep);
+  color: var(--paper);
+  border-top: 1px solid #36449f;
+  border-bottom: 3px solid var(--marigold);
+}
+
+.guide-inner {
+  display: grid;
+  gap: 1rem 2rem;
+  padding-block: 1rem;
+}
+
+.guide-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.guide-count {
   font-size: 0.9375rem;
+  color: var(--marigold);
+  font-weight: 650;
+}
+
+.guide-title {
+  font-size: 1.625rem;
+  font-stretch: var(--narrow);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.guide-say {
+  margin-top: 0.4rem;
+  max-width: 46rem;
+}
+
+.guide-point {
+  margin-top: 0.25rem;
+  max-width: 46rem;
+  color: #c0c7f2;
+  font-size: 0.9375rem;
+}
+
+.guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.guide-links a {
+  color: var(--marigold);
+}
+
+.guide-result {
+  min-height: 1.5em;
+  margin-top: 0.5rem;
+  font-weight: 650;
+  color: var(--marigold);
+}
+
+.guide-controls {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.guide-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.guide-controls .button.secondary {
+  background: transparent;
+  color: var(--paper);
+  border-color: #6874c4;
+}
+
+.guide-controls .button.secondary:hover:not(:disabled) {
+  background: #1d2a85;
+}
+
+.guide-controls .button:disabled {
+  background: #22307f;
+  border-color: #3a4799;
+  color: #9ea7e0;
+}
+
+.guide-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.guide-link {
+  font: inherit;
+  font-weight: 650;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.guide-link:disabled {
+  color: #7480cc;
+  cursor: default;
+  text-decoration: none;
+}
+
+.guide-dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.guide-dots li {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid #6874c4;
+  border-radius: 50%;
+}
+
+.guide-dots li.done {
+  background: #6874c4;
+}
+
+.guide-dots li.on {
+  background: var(--marigold);
+  border-color: var(--marigold);
+}
+
+@media (min-width: 62rem) {
+  .guide-inner {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+
+@media (max-width: 61.99rem) {
+  .guide {
+    position: static;
+  }
 }
 
 /* Page layout */
@@ -174,6 +359,9 @@ h1 {
 .plan {
   grid-area: plan;
   min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  background: var(--sheet);
+  border-radius: var(--radius);
 }
 .ticket-column {
   grid-area: ticket;
@@ -197,7 +385,7 @@ h1 {
 
   .ticket {
     position: sticky;
-    top: 1.25rem;
+    top: calc(1.25rem + var(--guide-h));
   }
 
   .dock {
@@ -227,23 +415,14 @@ h1 {
   font-weight: 650;
 }
 
-.stage-area {
-  margin-top: 1rem;
-}
-
 .loading {
   display: grid;
-  place-content: center;
-  gap: 0.25rem;
-  min-height: 22rem;
-  border: 2px dashed var(--rule);
-  text-align: center;
-  padding: 1.5rem;
-}
-
-.loading strong {
-  font-size: 1.5rem;
-  font-stretch: var(--narrow);
+  gap: 0.1rem;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  border-left: 4px solid var(--marigold);
+  border-radius: 4px;
+  background: #eef0fb;
 }
 
 .loading span {
@@ -251,15 +430,15 @@ h1 {
 }
 
 .map-scroll {
+  margin-top: 0.75rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding-bottom: 0.25rem;
 }
 
 #map {
   display: block;
   width: 100%;
-  min-width: 38rem; /* keeps seats big enough to tap; narrow screens scroll */
+  min-width: 40rem; /* keeps seats big enough to tap; narrow screens scroll */
   height: auto;
   user-select: none;
 }
@@ -284,40 +463,31 @@ h1 {
   dominant-baseline: central;
 }
 
+.col-number {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
 .seat {
   cursor: pointer;
   outline: none;
 }
 
 .seat .shell {
-  fill: var(--sheet);
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  transition:
-    fill 120ms,
-    stroke-width 120ms;
-}
-
-.seat .back {
-  fill: var(--ink);
+  fill: var(--seat);
+  transition: fill 120ms;
 }
 
 .seat .mark {
   fill: none;
   stroke: var(--ink-deep);
-  stroke-width: 2.6;
+  stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-}
-
-.seat .number {
-  fill: var(--ink);
-  font-size: 9.5px;
-  font-weight: 650;
-  text-anchor: middle;
-  dominant-baseline: central;
-  pointer-events: none;
 }
 
 .seat .ring {
@@ -327,8 +497,8 @@ h1 {
   opacity: 0;
 }
 
-.seat:hover .shell {
-  stroke-width: 3;
+.seat[data-state='open']:hover .shell {
+  fill: var(--ink);
 }
 
 .seat:focus-visible .ring {
@@ -338,18 +508,12 @@ h1 {
 
 .seat[data-state='selected'] .shell {
   fill: var(--marigold);
-  stroke-width: 2.4;
+  stroke: var(--ink);
+  stroke-width: 2;
 }
 
 .seat[data-state='selected'] .mark {
   opacity: 1;
-}
-
-.seat[data-state='selected'] .number,
-.seat[data-state='held'] .number,
-.seat[data-state='sold'] .number,
-.seat[data-state='mine'] .number {
-  opacity: 0;
 }
 
 .seat[data-state='held'],
@@ -360,19 +524,11 @@ h1 {
 .seat[data-state='held'] .shell {
   fill: url(#hatch);
   stroke: var(--ink-soft);
-}
-
-.seat[data-state='held'] .back {
-  fill: var(--ink-soft);
+  stroke-width: 1.5;
 }
 
 .seat[data-state='sold'] .shell {
   fill: var(--sold);
-  stroke: var(--sold);
-}
-
-.seat[data-state='sold'] .back {
-  fill: #9aa1c4;
 }
 
 .seat[data-state='mine'] .shell {
@@ -382,6 +538,14 @@ h1 {
 .seat[data-state='mine'] .mark {
   stroke: var(--marigold);
   opacity: 1;
+}
+
+.seat.ghost {
+  pointer-events: none;
+}
+
+.seat.ghost .shell {
+  fill: #e6e9f3;
 }
 
 .seat.racing .ring {
@@ -441,22 +605,21 @@ h1 {
 .key {
   width: 1rem;
   height: 1rem;
-  border: 2px solid var(--ink);
-  border-radius: 5px 5px 2px 2px;
-  background: var(--sheet);
+  border-radius: 5px;
+  background: var(--seat);
 }
 
 .key.selected {
   background: var(--marigold);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .key.held {
-  border-color: var(--ink-soft);
+  box-shadow: inset 0 0 0 1.5px var(--ink-soft);
   background: repeating-linear-gradient(45deg, var(--sheet) 0 2px, var(--ink-soft) 2px 4px);
 }
 
 .key.sold {
-  border-color: var(--sold);
   background: var(--sold);
 }
 
@@ -670,11 +833,13 @@ h1 {
 
 .button.primary {
   background: var(--marigold);
+  border-color: var(--marigold);
   color: var(--ink-deep);
 }
 
 .button.primary:hover:not(:disabled) {
   background: var(--marigold-deep);
+  border-color: var(--marigold-deep);
 }
 
 .button.secondary:hover:not(:disabled) {

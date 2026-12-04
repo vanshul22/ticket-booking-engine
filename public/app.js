@@ -17,6 +17,7 @@ const clockText = (ms) => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Storage can be unavailable (private windows, blocked cookies); the page still works.
 const storage = {
@@ -64,6 +65,7 @@ const state = {
 const seatNodes = new Map(); // seat id -> { node, seat }
 let seatOrder = [];
 let seatsPerRow = 20;
+let mapIsGhost = false;
 
 async function api(path, { method = 'GET', body } = {}) {
   try {
@@ -112,21 +114,33 @@ function svg(name, attributes = {}, text) {
   return node;
 }
 
-function buildMap(seats) {
+/** Draws the plan. With `ghost`, it is a quiet placeholder until real seats arrive. */
+function buildMap(seats, { ghost = false } = {}) {
   const map = $('map');
+  map.querySelectorAll(':scope > :not(defs)').forEach((node) => node.remove());
+  seatNodes.clear();
+  mapIsGhost = ghost;
+  map.classList.toggle('ghost', ghost);
+
   const rows = [...new Set(seats.map((s) => splitLabel(s.label).row))];
   seatsPerRow = Math.max(...seats.map((s) => splitLabel(s.label).number));
 
-  const stepX = 32;
-  const stepY = 36;
-  const aisle = 34;
-  const margin = 40;
-  const top = 100;
-  const curve = 0.0003; // rows bend toward the stage like a real hall
+  const stepX = 34;
+  const stepY = 38;
+  const aisle = 38; // the gap down the middle
+  const crossAisle = 28; // the gap between the front and back halves
+  const margin = 44;
+  const top = 96;
+  const curve = 0.00028; // rows bend toward the stage like a real hall
   const width = margin * 2 + seatsPerRow * stepX + aisle;
   const centre = width / 2;
+  const backRows = Math.ceil(rows.length / 2);
   const lift = (x) => curve * (x - centre) ** 2;
-  map.setAttribute('viewBox', `0 0 ${width} ${top + (rows.length - 1) * stepY + 26}`);
+  const rowY = (index) => top + index * stepY + (index >= backRows ? crossAisle : 0);
+  const seatX = (number) =>
+    margin + (number - 0.5) * stepX + (number > seatsPerRow / 2 ? aisle : 0);
+  const lastRow = rows.length - 1;
+  map.setAttribute('viewBox', `0 0 ${width} ${rowY(lastRow) + 50}`);
 
   const half = Math.min(210, width / 2 - 20);
   const edge = 58 - curve * half ** 2;
@@ -138,51 +152,70 @@ function buildMap(seats) {
     svg('text', { class: 'stage-text', x: centre, y: 34 }, 'Stage'),
   );
 
-  // Letters at both ends sit level with the end seat. A third set runs down the aisle,
+  // Row letters at both ends sit level with the end seat. A third set runs down the aisle,
   // so rows stay readable when a phone shows only the middle of the plan.
-  const firstSeatX = margin + stepX / 2;
   rows.forEach((row, index) => {
-    const y = top + index * stepY;
     for (const [x, level] of [
-      [margin - 16, firstSeatX],
-      [width - margin + 16, firstSeatX],
+      [margin - 18, seatX(1)],
+      [width - margin + 18, seatX(seatsPerRow)],
       [centre, centre],
     ]) {
-      map.append(svg('text', { class: 'row-letter', x, y: y - lift(level) - 2 }, row));
+      map.append(svg('text', { class: 'row-letter', x, y: rowY(index) - lift(level) }, row));
     }
   });
+
+  // Column numbers once, under the last row, instead of a number on every seat.
+  for (let number = 1; number <= seatsPerRow; number++) {
+    const x = seatX(number);
+    map.append(svg('text', { class: 'col-number', x, y: rowY(lastRow) - lift(x) + 34 }, String(number)));
+  }
 
   seatOrder = seats.map((s) => s.id);
   for (const seat of seats) {
     const { row, number } = splitLabel(seat.label);
-    const x =
-      margin + (number - 0.5) * stepX + (number > seatsPerRow / 2 ? aisle : 0);
-    const y = top + rows.indexOf(row) * stepY - lift(x);
+    const x = seatX(number);
+    const y = rowY(rows.indexOf(row)) - lift(x);
     const angle = (Math.atan(-2 * curve * (x - centre)) * 180) / Math.PI;
 
     const node = svg('g', {
-      class: 'seat',
-      role: 'button',
-      tabindex: seat.id === seats[0].id ? '0' : '-1',
+      class: ghost ? 'seat ghost' : 'seat',
       transform: `translate(${x} ${y}) rotate(${angle.toFixed(2)})`,
     });
+    if (!ghost) {
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', seat.id === seats[0].id ? '0' : '-1');
+    }
     node.append(
-      svg('rect', { x: -16, y: -17, width: 32, height: 35, fill: 'transparent' }),
-      svg('circle', { class: 'ring', r: 18 }),
-      svg('rect', { class: 'shell', x: -12, y: -12, width: 24, height: 21, rx: 6 }),
-      svg('rect', { class: 'back', x: -12, y: 10.5, width: 24, height: 4, rx: 2 }),
-      svg('path', { class: 'mark', d: 'M-5.5 -1.5 L-1.5 2.5 L6 -5.5' }),
-      svg('text', { class: 'number', y: -1.5 }, String(number)),
+      svg('rect', { x: -17, y: -17, width: 34, height: 34, fill: 'transparent' }),
+      svg('circle', { class: 'ring', r: 19 }),
+      svg('rect', { class: 'shell', x: -13, y: -13, width: 26, height: 26, rx: 8 }),
+      svg('path', { class: 'mark', d: 'M-6 0 L-1.5 4.5 L6.5 -5' }),
     );
-    node.addEventListener('click', () => choose(seat.id));
-    node.addEventListener('pointerenter', () => caption(seat.id));
-    node.addEventListener('focus', () => caption(seat.id));
-    node.addEventListener('keydown', (event) => onSeatKey(event, seat.id));
+    if (!ghost) {
+      node.addEventListener('click', () => choose(seat.id));
+      node.addEventListener('pointerenter', () => caption(seat.id));
+      node.addEventListener('focus', () => caption(seat.id));
+      node.addEventListener('keydown', (event) => onSeatKey(event, seat.id));
+    }
     seatNodes.set(seat.id, { node, seat });
     map.append(node);
   }
+  centrePlan();
+}
 
-  // On narrow screens the plan scrolls sideways: start in the middle.
+/** Placeholder plan shown while the free server wakes. Real seats replace it. */
+function buildGhostMap() {
+  const seats = [];
+  for (let r = 0; r < 10; r++) {
+    for (let n = 1; n <= 20; n++) {
+      seats.push({ id: r * 20 + n, label: `${String.fromCharCode(65 + r)}${n}`, status: 'sold' });
+    }
+  }
+  buildMap(seats, { ghost: true });
+}
+
+/** On narrow screens the plan scrolls sideways: start in the middle. */
+function centrePlan() {
   requestAnimationFrame(() => {
     const scroller = $('map-scroll');
     scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
@@ -266,6 +299,38 @@ function choose(id) {
   }
   render();
   caption(id);
+}
+
+/** Picks the best open run of seats near the middle of the hall. Used by the guide. */
+function pickSeats(count) {
+  if (state.phase === 'held') return null;
+  if (state.phase !== 'browse') startOver();
+  state.selected.clear();
+
+  const seats = state.event.seats.map((seat) => ({ ...seat, ...splitLabel(seat.label) }));
+  const rowNames = [...new Set(seats.map((s) => s.row))];
+  const middle = Math.floor(rowNames.length * 0.55);
+  const byDistance = [...rowNames.keys()].sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+
+  for (const index of byDistance) {
+    const row = seats.filter((s) => s.row === rowNames[index]).sort((a, b) => a.number - b.number);
+    const starts = [...row.keys()]
+      .filter((start) => start + count <= row.length)
+      .sort(
+        (a, b) =>
+          Math.abs(a + count / 2 - row.length / 2) - Math.abs(b + count / 2 - row.length / 2),
+      );
+    for (const start of starts) {
+      const run = row.slice(start, start + count);
+      if (run.every((s) => s.status === 'available')) {
+        run.forEach((s) => state.selected.add(s.id));
+        state.notice = null;
+        render();
+        return run.map((s) => s.label);
+      }
+    }
+  }
+  return [];
 }
 
 /* ---------- Rendering ---------- */
@@ -411,7 +476,7 @@ function renderDock(view) {
 }
 
 function render() {
-  if (!state.event) return;
+  if (!state.event || mapIsGhost) return;
   const { quote, seats } = state.event;
 
   for (const seat of seats) {
@@ -455,11 +520,7 @@ async function refresh() {
   const result = await api(`/events/${EVENT_ID}`);
   if (!result.ok) return false;
   state.event = result.data;
-  if (seatNodes.size !== result.data.seats.length) {
-    $('map').querySelectorAll(':scope > :not(defs)').forEach((node) => node.remove());
-    seatNodes.clear();
-    buildMap(result.data.seats);
-  }
+  if (mapIsGhost || seatNodes.size !== result.data.seats.length) buildMap(result.data.seats);
 
   const lost = [];
   for (const seat of result.data.seats) {
@@ -505,12 +566,12 @@ function clearPicks() {
 
 /** Runs one request at a time and keeps the buttons disabled meanwhile. */
 async function busyWhile(task) {
-  if (state.busy) return;
+  if (state.busy) return undefined;
   state.busy = true;
   state.notice = null;
   render();
   try {
-    await task();
+    return await task();
   } finally {
     state.busy = false;
     await refresh();
@@ -529,12 +590,15 @@ const holdSeats = () =>
     if (result.status === 201) {
       adopt(result.data, 'held');
       log(`Held ${names} for you for ${clockText(result.data.expiresInMs)}.`);
-    } else if (result.status === 409) {
+      return { ok: true, text: `Held ${names}. The timer is running.` };
+    }
+    if (result.status === 409) {
       state.notice = { text: 'Someone just took one of those seats. Pick another.', problem: true };
       log(`Nothing was held: one of ${names} was already taken.`, true);
-    } else {
-      state.notice = { text: explain(result), problem: true };
+      return { ok: false, text: 'Someone took one of those seats first.' };
     }
+    state.notice = { text: explain(result), problem: true };
+    return { ok: false, text: explain(result) };
   });
 
 const pay = (scenario) =>
@@ -545,19 +609,19 @@ const pay = (scenario) =>
     });
     if (!result.ok) {
       state.notice = { text: explain(result), problem: true };
-      return;
+      return { ok: false, text: explain(result) };
     }
     const { deliveries } = result.data;
     const outcome = (deliveries.find((d) => !d.duplicate) ?? deliveries[0]).outcome;
     const repeats = deliveries.filter((d) => d.duplicate).length;
 
     if (outcome === 'payment_failed') {
-      state.notice = {
-        text: 'Card declined. Your seats are still held, so you can try again.',
-        problem: true,
-      };
+      const text = 'Card declined. Your seats are still held, so you can try again.';
+      state.notice = { text, problem: true };
       log('The payment failed. Your hold stays until the timer ends.', true);
-    } else if (outcome === 'booked' || outcome === 'already_booked') {
+      return { ok: true, outcome, text };
+    }
+    if (outcome === 'booked' || outcome === 'already_booked') {
       adopt(state.hold, 'booked');
       const story =
         scenario === 'delayed'
@@ -569,15 +633,16 @@ const pay = (scenario) =>
         text: minutes ? `${story} Demo seats go back on sale after ${minutes} minutes.` : story,
       };
       log(story);
-    } else {
-      state.phase = 'refunded';
-      const story =
-        scenario === 'late'
-          ? 'You were charged after the hold ran out, so the money is returned.'
-          : 'The seats could no longer be given to you, so the money is returned.';
-      state.notice = { text: story };
-      log(`Refund requested. ${story}`, true);
+      return { ok: true, outcome, text: story };
     }
+    state.phase = 'refunded';
+    const story =
+      scenario === 'late'
+        ? 'You were charged after the hold ran out, so the money is returned.'
+        : 'The seats could no longer be given to you, so the money is returned.';
+    state.notice = { text: story };
+    log(`Refund requested. ${story}`, true);
+    return { ok: true, outcome, text: story };
   });
 
 const release = () =>
@@ -617,6 +682,69 @@ async function restoreHold() {
   } else storage.set('hold', null);
 }
 
+/* ---------- Presenter shortcuts (used by the guided demo) ---------- */
+
+/** Makes sure there is an active hold, picking and holding seats if needed. */
+async function ensureHeld(count = 3) {
+  if (state.phase === 'held') return true;
+  if (!pickSeats(count)?.length) return false;
+  return (await holdSeats())?.ok === true;
+}
+
+/** Another buyer asks for one of the seats I am holding. */
+async function rival() {
+  const seatId = state.hold.seatIds[0];
+  const name = labels([seatId])[0];
+  const result = await api(`/events/${EVENT_ID}/holds`, {
+    method: 'POST',
+    body: { userId: `rival-${randomId()}`, seatIds: [seatId] },
+  });
+  const text =
+    result.status === 409
+      ? `The rival was refused at once (status 409), not queued. ${name} is still mine.`
+      : `The server answered ${result.status}, which was not expected.`;
+  log(`A rival asked for ${name}. ${text}`, result.status !== 409);
+  return { ok: result.status === 409, text };
+}
+
+/** Skips the two-minute wait by moving the hold's deadline into the past. */
+async function expireNow() {
+  const result = await api('/demo/expire', {
+    method: 'POST',
+    body: { holdId: state.hold.id, userId: buyerId },
+  });
+  if (!result.ok) return { ok: false, text: explain(result) };
+  state.deadline = performance.now();
+  await expire();
+  return { ok: true, text: 'The hold ran out. Those seats are back on sale.' };
+}
+
+async function fillHall(percent = 55) {
+  const result = await busyWhile(() => api('/demo/fill', { method: 'POST', body: { percent } }));
+  if (!result?.ok) return { ok: false, text: explain(result ?? { status: 0 }) };
+  await refresh();
+  const { quote } = state.event;
+  log(`The hall is now ${Math.round(quote.occupancy * 100)}% full.`);
+  return {
+    ok: true,
+    text:
+      quote.multiplier > 1
+        ? `The hall is ${Math.round(quote.occupancy * 100)}% full, so seats now cost ${rupees(quote.unitPriceCents)} (${quote.multiplier}×).`
+        : `The hall is ${Math.round(quote.occupancy * 100)}% full.`,
+  };
+}
+
+async function resetHall() {
+  const result = await busyWhile(() => api('/demo/reset', { method: 'POST' }));
+  if (!result?.ok) return { ok: false, text: explain(result ?? { status: 0 }) };
+  state.mine.clear();
+  storage.set('mine', null);
+  startOver();
+  await refresh();
+  log('The hall was reset: every seat is on sale again.');
+  return { ok: true, text: 'Every seat is on sale again, at the normal price.' };
+}
+
 /* ---------- The race ---------- */
 
 async function race() {
@@ -626,8 +754,9 @@ async function race() {
     (s) => s.status === 'available' && !busySeats.has(s.id),
   );
   if (!open.length) {
-    setText('race-result', 'There are no open seats to race for.');
-    return;
+    const text = 'There are no open seats to race for.';
+    setText('race-result', text);
+    return text;
   }
   const target = open[Math.floor(Math.random() * open.length)];
   const node = seatNodes.get(target.id).node;
@@ -640,6 +769,7 @@ async function race() {
   crowd.hidden = false;
   setText('race-result', `${RACERS} buyers are asking for ${target.label}…`);
 
+  let story = '';
   try {
     const results = await Promise.all(
       Array.from({ length: RACERS }, async (_, i) => {
@@ -657,7 +787,6 @@ async function race() {
     const lost = results.filter((r) => r.kind === 'lost').length;
     const limited = RACERS - winners.length - lost;
 
-    let story;
     if (winners.length > 1) {
       story = `${winners.length} buyers were promised ${target.label}. That is a double booking.`;
     } else if (winners.length === 1) {
@@ -671,7 +800,7 @@ async function race() {
     await refresh();
 
     if (winners.length) {
-      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await pause(3_000);
       await Promise.all(
         winners.map((w) =>
           api(`/holds/${w.holdId}?userId=${encodeURIComponent(w.userId)}`, { method: 'DELETE' }),
@@ -684,6 +813,7 @@ async function race() {
     node.classList.remove('racing');
     button.disabled = false;
   }
+  return story;
 }
 
 /* ---------- Start ---------- */
@@ -708,7 +838,33 @@ function describeRules() {
   }
 }
 
+async function loadGuide() {
+  const { initGuide } = await import('/guide.js');
+  initGuide({
+    state,
+    $,
+    setText,
+    rupees,
+    plural,
+    clockText,
+    labels,
+    render,
+    refresh,
+    pickSeats,
+    ensureHeld,
+    holdSeats,
+    pay,
+    rival,
+    expireNow,
+    fillHall,
+    resetHall,
+    race,
+    startOver,
+  });
+}
+
 async function start(attempt = 0) {
+  if (attempt === 0) buildGhostMap();
   const info = await api('/api/info');
   if (info.ok) state.info = info.data;
   if (!info.ok || !(await refresh())) {
@@ -717,13 +873,10 @@ async function start(attempt = 0) {
     return;
   }
   $('loading').hidden = true;
-  $('map-scroll').hidden = false;
   describeRules();
   await restoreHold();
   render();
-  // The scroll position can only be set once the plan is visible.
-  const scroller = $('map-scroll');
-  scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+  centrePlan();
 
   setInterval(tick, 250);
   setInterval(() => {
@@ -733,6 +886,7 @@ async function start(attempt = 0) {
     if (!document.hidden) refresh();
   });
   $('race-button').addEventListener('click', race);
+  if (state.info.demoMode) loadGuide();
 }
 
 start();

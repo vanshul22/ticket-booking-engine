@@ -6,8 +6,10 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci
-    startCommand: npm start
+    # Compile once here, so starting (and waking from sleep) runs plain JavaScript.
+    # The free plan gives the app a tenth of a CPU, so start-up work matters.
+    buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
+    startCommand: node dist/server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
@@ -28,6 +30,9 @@ services:
       # Shown as the "source code" link on the page
       - key: REPO_URL
         value: https://github.com/vanshul22/ticket-booking-engine
+      # Used for the canonical address and the sharing preview. Change it if the address changes.
+      - key: PUBLIC_URL
+        value: https://ticket-booking-engine-e3nd.onrender.com
       - key: DEMO_MODE
         value: 'true'
       # Demo bookings go back on sale after 15 minutes

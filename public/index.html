@@ -3,12 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Monsoon Static, demo box office</title>
+
+    <title>Ticket Booking Engine Demo | No Double Bookings</title>
     <meta
       name="description"
-      content="A demo ticket booking engine: seat holds that expire, no double bookings, payments counted once."
+      content="Try a high-concurrency ticket booking engine: expiring seat holds, no double bookings, idempotent payments and surge pricing. Node.js, PostgreSQL, Redis."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="%PUBLIC_URL%/" />
     <meta name="theme-color" content="#1c2a8c" />
+    <meta name="author" content="Monsoon Static demo" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ticket Booking Engine Demo" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="Ticket Booking Engine Demo | No Double Bookings" />
+    <meta
+      property="og:description"
+      content="Twenty buyers race for one seat and exactly one wins. Expiring holds, idempotent payments and surge pricing, running live."
+    />
+    <meta property="og:url" content="%PUBLIC_URL%/" />
+    <meta property="og:image" content="%PUBLIC_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A curved seating plan with open, held and sold seats beside a ticket with a two minute countdown"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ticket Booking Engine Demo | No Double Bookings" />
+    <meta
+      name="twitter:description"
+      content="Twenty buyers race for one seat and exactly one wins. Expiring holds, idempotent payments and surge pricing, running live."
+    />
+    <meta name="twitter:image" content="%PUBLIC_URL%/og-image.png" />
+
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,6 +47,31 @@
       href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap"
     />
     <link rel="stylesheet" href="/styles.css" />
+
+    <!-- Describes the site as what it is: a demo web application, not a real event. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "%PUBLIC_URL%/#app",
+            "name": "Ticket Booking Engine Demo",
+            "url": "%PUBLIC_URL%/",
+            "description": "A live demo of a high-concurrency ticket booking engine with expiring seat holds, idempotent payment webhooks, surge pricing and protection against double bookings.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "image": "%PUBLIC_URL%/og-image.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+            "keywords": "ticket booking, seat reservation, concurrency, double booking, Redlock, PostgreSQL, Redis, idempotency, surge pricing"
+          }
+        ]
+      }
+    </script>
+
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -24,7 +79,12 @@
 
     <header class="masthead">
       <div class="wrap masthead-grid">
-        <h1 id="event-name">Monsoon Static</h1>
+        <div class="billing">
+          <h1 id="event-name">Monsoon Static</h1>
+          <p class="lead">
+            A ticket booking engine that never sells the same seat twice, running live below.
+          </p>
+        </div>
         <dl class="show">
           <div>
             <dt>Date</dt>
@@ -42,11 +102,16 @@
       </div>
     </header>
 
-    <p class="disclaimer">
-      <span class="wrap">
-        A demo box office for a made-up show. No real tickets are sold and no money is taken.
-      </span>
-    </p>
+    <div class="notice-bar">
+      <div class="wrap notice-row">
+        <p>A demo box office for a made-up show. No real tickets are sold and no money is taken.</p>
+        <button type="button" class="notice-button" id="guide-start" hidden>
+          Start the guided demo
+        </button>
+      </div>
+    </div>
+
+    <section class="guide" id="guide" aria-label="Guided demo" hidden></section>
 
     <noscript><p class="wrap">This box office needs JavaScript.</p></noscript>
 
@@ -58,21 +123,20 @@
         </div>
         <p class="surge" id="surge" hidden></p>
 
-        <div class="stage-area">
-          <p class="loading" id="loading" role="status">
-            <strong>Opening the box office</strong>
-            <span>The free server naps when idle. Waking it can take a minute.</span>
-          </p>
-          <div class="map-scroll" id="map-scroll" hidden>
-            <svg id="map" role="group" aria-label="Seating plan. Use arrow keys to move between seats.">
-              <defs>
-                <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <rect width="5" height="5" class="hatch-ground" />
-                  <rect width="2" height="5" class="hatch-line" />
-                </pattern>
-              </defs>
-            </svg>
-          </div>
+        <p class="loading" id="loading" role="status">
+          <strong>Opening the box office</strong>
+          <span>The free server naps when idle. Waking it can take a minute.</span>
+        </p>
+
+        <div class="map-scroll" id="map-scroll">
+          <svg id="map" role="group" aria-label="Seating plan. Use arrow keys to move between seats.">
+            <defs>
+              <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="5" height="5" class="hatch-ground" />
+                <rect width="2" height="5" class="hatch-line" />
+              </pattern>
+            </defs>
+          </svg>
         </div>
 
         <p class="swipe-hint">Swipe the plan sideways to reach every seat.</p>
@@ -136,7 +200,7 @@
 
     <section class="rules" aria-labelledby="rules-title">
       <div class="wrap">
-        <h2 id="rules-title">How this box office behaves</h2>
+        <h2 id="rules-title">How this ticket booking engine behaves</h2>
         <dl>
           <div>
             <dt>One seat, one buyer</dt>

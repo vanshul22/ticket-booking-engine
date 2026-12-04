@@ -48,8 +48,17 @@ One run on a busy four-core laptop, November 2026. Reproduce it with `npm run co
 
 ![Twenty buyers race for one seat: one wins and nineteen are turned away](docs/images/race.png)
 
+## Guided demo
+
+Add `?guide=1` to the address, or press **Start the guided demo**. A presenter bar walks through nine steps: hold seats, a rival buyer, a payment notice that arrives three times, a race of twenty buyers, surge prices, expiry and a late payment. Each step has a line to say, a button that does the action, and what to point at.
+
+![The guided demo bar above the seat map and ticket](docs/images/guide.png)
+
+For interviews, see the [demo script](docs/DEMO-SCRIPT.md) with timings and likely questions.
+
 ## Read more
 
+- [Demo script for an interview](docs/DEMO-SCRIPT.md)
 - [Run it step by step](docs/RUNBOOK.md)
 - [Put it online for free](docs/DEPLOY.md)
 - [Design decisions and interview talking points](docs/INTERVIEW.md)
@@ -64,6 +73,7 @@ npm install
 npm run infra:up     # Postgres on 55432, three Redis nodes on 16379-16381
 npm run db:reset     # one event, 200 seats
 npm run dev          # http://127.0.0.1:4100
+npm run build        # compile to dist/ (the hosted app runs this output)
 ```
 
 Pick a strategy with the `STRATEGY` environment variable (default `pessimistic`).
@@ -104,6 +114,7 @@ Holds last two minutes (`HOLD_TTL_MS`).
 | `GET /` | The seat map page |
 | `GET /api/info` | Settings the page needs |
 | `POST /demo/pay` | Simulated payment provider, only in demo mode |
+| `POST /demo/expire` `/demo/fill` `/demo/reset` | Presenter shortcuts, only in demo mode |
 
 ## Layout
 
@@ -149,6 +160,7 @@ A rush means at least 5 hold attempts per remaining seat in the last minute.
 | `MAX_DB_QUEUE` | `500` | Queue length that triggers `503` |
 | `MAX_WRITES_PER_SECOND` | `0` (off) | Server-wide cap on writes |
 | `REDIS_KEY_PREFIX` | empty | Namespace for sharing one Redis between apps |
+| `PUBLIC_URL` | local address | Canonical address and sharing preview |
 | `DEMO_MODE` | on locally, off in production | Simulated payments |
 | `DEMO_RECYCLE_MS` | `0` (off) | Age at which demo bookings go back on sale |
 | `WEBHOOK_SECRET` | local default | Required in production |

@@ -59,6 +59,11 @@ export function createPricing(db: Db, redis: Redis) {
   }
 
   return {
+    /** Forget cached seat counts, so the next quote reflects a bulk change at once. */
+    invalidate(): void {
+      cache.clear();
+    },
+
     async quote(eventId: number): Promise<Quote> {
       const [stock, attempts] = await Promise.all([
         inventory(eventId),

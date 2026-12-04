@@ -92,8 +92,8 @@ export async function buildApp(config: Config, hooks: ClaimDeps['hooks'] = {}) {
     maxSeatsPerHold: MAX_SEATS_PER_HOLD,
   }));
 
-  registerWebPage(app);
-  if (config.demoMode) registerDemoRoutes(app, config, db);
+  registerWebPage(app, config);
+  if (config.demoMode) registerDemoRoutes(app, deps);
 
   app.get<{ Params: { eventId: number } }>(
     '/events/:eventId',
