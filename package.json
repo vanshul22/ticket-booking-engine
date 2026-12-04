@@ -16,6 +16,7 @@
     "fastify",
     "typescript"
   ],
+  "homepage": "https://ticket-booking-engine-e3nd.onrender.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vanshul22/ticket-booking-engine.git"

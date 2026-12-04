@@ -4,6 +4,9 @@ A BookMyShow-style booking system built around one problem: **thousands of peopl
 
 Node.js, TypeScript, Fastify, PostgreSQL and Redis. The band, venue and payments are all made up.
 
+**Try it live: https://ticket-booking-engine-e3nd.onrender.com**
+It runs on free hosting, so the first visit after a quiet spell can take about a minute to wake up. Demo bookings go back on sale after 15 minutes.
+
 ![Seat map with a held ticket: open, picked, held and sold seats, and a two minute countdown](docs/images/seat-map.png)
 
 ## What it does
