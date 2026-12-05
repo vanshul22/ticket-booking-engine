@@ -161,6 +161,7 @@ A rush means at least 5 hold attempts per remaining seat in the last minute.
 | `MAX_WRITES_PER_SECOND` | `0` (off) | Server-wide cap on writes |
 | `REDIS_KEY_PREFIX` | empty | Namespace for sharing one Redis between apps |
 | `PUBLIC_URL` | local address | Canonical address and sharing preview |
+| `EMBED_ORIGINS` | none | Comma-separated sites allowed to show the page in a frame, such as a portfolio |
 | `DEMO_MODE` | on locally, off in production | Simulated payments |
 | `DEMO_RECYCLE_MS` | `0` (off) | Age at which demo bookings go back on sale |
 | `WEBHOOK_SECRET` | local default | Required in production |

@@ -45,6 +45,24 @@ export interface Config {
   repoUrl: string;
   /** The address people use, with no trailing slash. Needed for canonical and sharing tags. */
   publicUrl: string;
+  /** Sites allowed to show this page in a frame, as origins. Empty means nobody. */
+  embedOrigins: string[];
+}
+
+/** Keeps only well-formed web origins, so a typo can never loosen the frame policy. */
+function parseOrigins(raw: string): string[] {
+  const origins: string[] = [];
+  for (const item of raw.split(',')) {
+    const text = item.trim();
+    if (!text) continue;
+    try {
+      const url = new URL(text);
+      if (url.protocol === 'https:' || url.protocol === 'http:') origins.push(url.origin);
+    } catch {
+      // not a web address: ignore it
+    }
+  }
+  return origins;
 }
 
 function num(name: string, fallback: number): number {
@@ -105,6 +123,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     repoUrl: process.env.REPO_URL ?? '',
     // Render sets RENDER_EXTERNAL_URL itself, so sharing tags are right even if this is unset.
     publicUrl: (process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? '').replace(/\/+$/, ''),
+    embedOrigins: parseOrigins(process.env.EMBED_ORIGINS ?? ''),
     ...overrides,
   };
   if (!config.publicUrl) config.publicUrl = `http://${config.host}:${config.port}`;

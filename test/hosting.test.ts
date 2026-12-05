@@ -8,7 +8,32 @@ import { loadConfig } from '../src/config.ts';
 import { recycleDemoBookings } from '../src/demo/recycle.ts';
 import type { WebhookResult } from '../src/payments/webhook.ts';
 import { initDatabase, resetDatabase } from '../src/seed.ts';
+import { contentSecurityPolicy } from '../src/web.ts';
 import { REDIS_URLS, startApp } from './helpers.ts';
+
+test('only the listed sites may show the page in a frame', async (t) => {
+  assert.match(contentSecurityPolicy([]), /frame-ancestors 'none'/);
+  assert.match(
+    contentSecurityPolicy(['https://me.example']),
+    /frame-ancestors https:\/\/me\.example(;|$)/,
+  );
+
+  const saved = process.env.EMBED_ORIGINS;
+  try {
+    // Paths are trimmed to origins, and anything that is not a web address is dropped.
+    process.env.EMBED_ORIGINS = 'https://me.example/portfolio/, javascript:alert(1), nonsense, *';
+    assert.deepEqual(loadConfig().embedOrigins, ['https://me.example']);
+    delete process.env.EMBED_ORIGINS;
+    assert.deepEqual(loadConfig().embedOrigins, []);
+  } finally {
+    if (saved === undefined) delete process.env.EMBED_ORIGINS;
+    else process.env.EMBED_ORIGINS = saved;
+  }
+
+  const ctx = await startApp(t, { embedOrigins: ['https://me.example'] });
+  const policy = String((await ctx.app.inject('/')).headers['content-security-policy']);
+  assert.match(policy, /frame-ancestors https:\/\/me\.example/);
+});
 
 test('production refuses to start with the public default webhook secret', () => {
   assert.throws(() => loadConfig({ production: true }), /WEBHOOK_SECRET/);

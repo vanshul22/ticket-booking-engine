@@ -12,15 +12,18 @@ interface Asset {
   compress: boolean;
 }
 
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "style-src 'self' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
-  "img-src 'self' data:",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+/** Pages may be framed only by the listed origins (a portfolio, say); by default by nobody. */
+export function contentSecurityPolicy(embedOrigins: string[]): string {
+  return [
+    "default-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
+    'font-src https://fonts.gstatic.com',
+    "img-src 'self' data:",
+    "base-uri 'none'",
+    "form-action 'self'",
+    `frame-ancestors ${embedOrigins.length ? embedOrigins.join(' ') : "'none'"}`,
+  ].join('; ');
+}
 
 /**
  * Does the browser's If-None-Match header name this ETag? Weak comparison, as HTTP defines
@@ -78,6 +81,7 @@ function loadAssets(config: Config): Asset[] {
  * once at startup and carries an ETag, so a returning visitor downloads nothing new.
  */
 export function registerWebPage(app: FastifyInstance, config: Config): void {
+  const policy = contentSecurityPolicy(config.embedOrigins);
   for (const { url, type, body, compress } of loadAssets(config)) {
     const etag = `"${createHash('sha1').update(body).digest('base64url').slice(0, 16)}"`;
     const variants = compress
@@ -98,7 +102,7 @@ export function registerWebPage(app: FastifyInstance, config: Config): void {
         .header('cache-control', 'no-cache') // always ask, but a 304 costs almost nothing
         .header('etag', etag)
         .header('vary', 'accept-encoding')
-        .header('content-security-policy', CONTENT_SECURITY_POLICY)
+        .header('content-security-policy', policy)
         .header('x-content-type-options', 'nosniff')
         .header('referrer-policy', 'same-origin');
 

@@ -33,6 +33,9 @@ services:
       # Used for the canonical address and the sharing preview. Change it if the address changes.
       - key: PUBLIC_URL
         value: https://ticket-booking-engine-e3nd.onrender.com
+      # Sites allowed to show the demo in a frame, such as a portfolio's project card.
+      - key: EMBED_ORIGINS
+        value: https://vanshul22.vercel.app
       - key: DEMO_MODE
         value: 'true'
       # Demo bookings go back on sale after 15 minutes
