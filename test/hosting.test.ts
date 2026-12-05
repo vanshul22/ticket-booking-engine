@@ -186,6 +186,13 @@ test('pages are compressed, cached with an ETag, and API answers stay out of sea
   const etag = String(page.headers.etag);
   const again = await ctx.app.inject({ url: '/', headers: { 'if-none-match': etag } });
   assert.equal(again.statusCode, 304);
+  // A proxy may have made the validator weak, or the browser may list several.
+  for (const header of [`W/${etag}`, `"other", W/${etag}`, '*']) {
+    const revisit = await ctx.app.inject({ url: '/', headers: { 'if-none-match': header } });
+    assert.equal(revisit.statusCode, 304, header);
+  }
+  const changed = await ctx.app.inject({ url: '/', headers: { 'if-none-match': '"stale"' } });
+  assert.equal(changed.statusCode, 200);
 
   const events = await ctx.app.inject({ url: '/events/1', headers: { 'accept-encoding': 'gzip' } });
   assert.equal(events.headers['content-encoding'], 'gzip');

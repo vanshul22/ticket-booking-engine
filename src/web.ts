@@ -22,6 +22,17 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+/**
+ * Does the browser's If-None-Match header name this ETag? Weak comparison, as HTTP defines
+ * it for this header: proxies such as Cloudflare turn "x" into W/"x" on the way, and a
+ * strict match would then never succeed.
+ */
+export function etagMatches(header: string | undefined, etag: string): boolean {
+  if (!header) return false;
+  if (header.trim() === '*') return true;
+  return header.split(',').some((candidate) => candidate.trim().replace(/^W\//, '') === etag);
+}
+
 /** Paths that are for the page's own use. Search engines should stay out of them. */
 const PRIVATE_PATHS = ['/api/', '/events/', '/holds/', '/demo/', '/webhooks/'];
 
@@ -91,7 +102,7 @@ export function registerWebPage(app: FastifyInstance, config: Config): void {
         .header('x-content-type-options', 'nosniff')
         .header('referrer-policy', 'same-origin');
 
-      if (request.headers['if-none-match'] === etag) return reply.status(304).send();
+      if (etagMatches(request.headers['if-none-match'], etag)) return reply.status(304).send();
 
       const accepted = String(request.headers['accept-encoding'] ?? '');
       if (variants && body.length > 512) {
