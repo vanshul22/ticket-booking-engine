@@ -77,6 +77,7 @@
   <body>
     <a class="skip" href="#plan">Skip to the seating plan</a>
 
+    <div class="stage">
     <header class="masthead">
       <div class="wrap masthead-grid">
         <div class="billing">
@@ -115,13 +116,13 @@
 
     <noscript><p class="wrap">This box office needs JavaScript.</p></noscript>
 
-    <main class="wrap layout">
+    <main class="wrap workbench">
       <section class="plan" id="plan" aria-labelledby="plan-title">
         <div class="plan-head">
           <h2 id="plan-title">Choose your seats</h2>
+          <p class="surge" id="surge" hidden></p>
           <p class="price-now" id="price-now" aria-live="polite"></p>
         </div>
-        <p class="surge" id="surge" hidden></p>
 
         <p class="loading" id="loading" role="status">
           <strong>Opening the box office</strong>
@@ -142,16 +143,29 @@
         <p class="swipe-hint">Swipe the plan sideways to reach every seat.</p>
         <p class="seat-caption" id="seat-caption" aria-live="polite">&nbsp;</p>
 
-        <ul class="legend" aria-label="Seat colours">
-          <li><i class="key open"></i>Open</li>
-          <li><i class="key selected"></i>Your pick</li>
-          <li><i class="key held"></i>On hold by someone</li>
-          <li><i class="key sold"></i>Sold</li>
-          <li><i class="key mine"></i>Booked by you</li>
-        </ul>
-        <p class="open-count" id="open-count"></p>
+        <div class="plan-foot">
+          <ul class="legend" aria-label="Seat colours">
+            <li><i class="key open"></i>Open</li>
+            <li><i class="key selected"></i>Your pick</li>
+            <li><i class="key held"></i>On hold</li>
+            <li><i class="key sold"></i>Sold</li>
+            <li><i class="key mine"></i>Yours</li>
+          </ul>
+          <p class="open-count" id="open-count"></p>
+        </div>
+
+        <section class="race" aria-labelledby="race-title">
+          <div class="race-copy">
+            <h2 id="race-title">Try to double-book a seat</h2>
+            <p>20 buyers go after one open seat at the same moment.</p>
+          </div>
+          <button type="button" class="button secondary" id="race-button">Race 20 buyers</button>
+          <ol class="crowd" id="crowd" aria-hidden="true" hidden></ol>
+          <p class="race-result" id="race-result" role="status"></p>
+        </section>
       </section>
 
+      <div class="side">
       <aside class="ticket-column" aria-label="Your ticket">
         <article class="ticket" id="ticket">
           <header class="ticket-head">
@@ -180,23 +194,14 @@
         </article>
       </aside>
 
-      <section class="race" aria-labelledby="race-title">
-        <h2 id="race-title">Try to double-book a seat</h2>
-        <p>
-          Send 20 buyers after the same open seat at the same moment. Only one of them should get
-          it.
-        </p>
-        <button type="button" class="button secondary" id="race-button">Race 20 buyers</button>
-        <ol class="crowd" id="crowd" aria-hidden="true" hidden></ol>
-        <p class="race-result" id="race-result" role="status"></p>
-      </section>
-
       <section class="log" aria-labelledby="log-title">
         <h2 id="log-title">What the box office did</h2>
         <p class="log-empty" id="log-empty">Your actions and the server's answers show up here.</p>
         <ol id="log-list" aria-live="polite"></ol>
       </section>
+      </div>
     </main>
+    </div>
 
     <section class="rules" aria-labelledby="rules-title">
       <div class="wrap">

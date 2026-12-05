@@ -83,7 +83,7 @@ function buildSteps(g) {
       say: () =>
         'Now another buyer asks for one of my seats. They are refused straight away rather than queued, ' +
         'so a popular seat cannot tie up the whole system.',
-      point: 'Look at the log under the plan: the rival gets a 409.',
+      point: 'The log beside the ticket: the rival gets a 409.',
       actions: [
         {
           label: 'Send a rival buyer',
@@ -115,7 +115,7 @@ function buildSteps(g) {
       say: () =>
         'The real test: twenty buyers go after the same seat at the same moment. Exactly one must win. ' +
         'On the deliberately broken naive strategy, several would.',
-      point: 'The figures show one marigold winner. The README compares all four strategies.',
+      point: 'The row of buyers under the plan shows one marigold winner.',
       actions: [{ label: 'Race 20 buyers', run: async () => (await g.race()) || 'Try again.' }],
     },
     {
@@ -206,7 +206,6 @@ export function initGuide(g) {
     root.hidden = true;
     start.hidden = false;
     store.set('off');
-    document.documentElement.style.setProperty('--guide-h', '0px');
   }
 
   function go(next) {
@@ -299,15 +298,7 @@ export function initGuide(g) {
     root.replaceChildren(inner);
     root.hidden = false;
     start.hidden = true;
-    syncHeight();
   }
-
-  /** The ticket sticks below the bar, so it needs to know how tall the bar is. */
-  function syncHeight() {
-    const height = root.hidden ? 0 : root.offsetHeight;
-    document.documentElement.style.setProperty('--guide-h', `${height}px`);
-  }
-  new ResizeObserver(syncHeight).observe(root);
 
   start.hidden = false;
   start.addEventListener('click', () => go(0));
